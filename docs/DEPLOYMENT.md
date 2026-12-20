@@ -2,6 +2,8 @@
 
 The [Render free web service](https://render.com/docs/free) hosts both halves of Countermove. A single origin avoids cross-site requests and a second deployment. The app runs without a local tunnel. This configuration targets an event preview. Render recommends paid instances for long-term production workloads.
 
+The active deployment is [Countermove](https://countermove-muxtadir.onrender.com/) with [server health](https://countermove-muxtadir.onrender.com/api/health). The service runs independently of the development machine. Use the existing Render dashboard for updates. Only use the creation steps below for a new installation.
+
 ## Create the service
 
 1. Open the [Render Blueprint](https://dashboard.render.com/blueprint/new?repo=https://github.com/Muxtadir/countermove) or choose **New → Blueprint** in Render and select the public GitHub repository `Muxtadir/countermove`, branch `main`. The spec is `render.yaml` at the repository root. Use a free workspace without paid add-ons, payment methods or automatic billing.

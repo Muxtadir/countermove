@@ -2,11 +2,13 @@
 
 **OVO Hack 48 · Rescue the stalled deal**
 
-A talent manager can trace a stalled negotiation to the original messages, check a proposed term against signed bookings and review a counteroffer. The local app has no send, accept or sign action. Use synthetic data only.
+A talent manager can trace a stalled negotiation to the original messages, check a proposed term against signed bookings and review a counteroffer. The app has no send, accept or sign action. Use synthetic data only.
 
 [Demo script](docs/DEMO.md) · [Architecture](docs/ARCHITECTURE.md) · [AI disclosure](docs/AI_USAGE.md) · [Deployment](docs/DEPLOYMENT.md)
 
-**Public demo status** — pending verification on Render. Use only fictional data. The hosted build is designed for a public hackathon preview with no visitor account, email integration or persistent visitor deal storage.
+**[Open Countermove](https://countermove-muxtadir.onrender.com/)** · [API health](https://countermove-muxtadir.onrender.com/api/health)
+
+No login or setup. Use only fictional data. This free Render preview can take about a minute to wake after an idle period. Open Northline, select **Try Groq AI**, check the external messages, then approve the analysis. **Reset** returns to the interactive demo. Choose **New analysis** to try your own synthetic deal. The application has no email integration and does not persist visitor deals.
 
 React and FastAPI share one HTTPS origin. The server verifies evidence, computes all feasible dates and constructs the commercial terms. Groq returns structured facts and proposed wording after explicit approval. The signed booking stays out of the model request. The browser can copy a reviewed draft and cannot send it.
 
@@ -96,6 +98,20 @@ With the local server running, explicitly approve transmission of the synthetic 
 engine/.venv/bin/python -m countermove.verify_groq --approve
 node web/demo/verify-live.mjs http://127.0.0.1:8765/ --approve
 ```
+
+## Public verification
+
+The deployed React app and FastAPI server share [one HTTPS origin](https://countermove-muxtadir.onrender.com/). The backend serves routes under `/api`. An anonymous production check used Groq `openai/gpt-oss-120b` with HTTP 200 for each scenario below. Times are individual server-to-provider round trips measured on December 20, 2026 UTC. They exclude the page load and cold start.
+
+| Synthetic negotiation | Verified decision | Time |
+| --- | --- | ---: |
+| Northline | 45 days at $12,000 with the signed February 15 booking protected | 919 ms |
+| Updated legal requirement | No feasible offer at 90 mandatory days. Draft withdrawn | 1,014 ms |
+| New food campaign | 32 days at $9,400, with a 21-day lower bound and May 7 booking | 948 ms |
+
+Repeating the original Northline review was a cache hit. Submitting an immediate duplicate of the new conversation returned HTTP 429 with Retry-After. Unrelated origins were rejected. No organizer inputs were used.
+
+With Chrome installed and the web dependencies ready, run `node web/demo/verify-public.mjs` from the repository root to check mobile browser traffic, rejected input and recovery on the deployed site without consuming Groq quota.
 
 ## Hosting and security
 
