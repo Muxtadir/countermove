@@ -1,0 +1,103 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "elapsed_ms": 1016,
+  "finished": "2026-12-20T01:36:57.598680+00:00",
+  "http_status": 200,
+  "extraction": {
+    "deal_id": "northline-reel-2027",
+    "terms": [
+      {
+        "kind": "fee",
+        "state": "proposed",
+        "value": "12000",
+        "min_value": null,
+        "max_value": null,
+        "evidence": [
+          {
+            "message_id": "A1",
+            "quote": "We can do $12,000 for one Reel on January 1, 2027. We need 90 calendar days of footwear exclusivity, starting on the day it posts."
+          }
+        ],
+        "superseded_by": null
+      },
+      {
+        "kind": "launch_date",
+        "state": "proposed",
+        "value": "2027-01-01",
+        "min_value": null,
+        "max_value": null,
+        "evidence": [
+          {
+            "message_id": "A1",
+            "quote": "We can do $12,000 for one Reel on January 1, 2027. We need 90 calendar days of footwear exclusivity, starting on the day it posts."
+          }
+        ],
+        "superseded_by": null
+      },
+      {
+        "kind": "deliverable",
+        "state": "proposed",
+        "value": "one Reel",
+        "min_value": null,
+        "max_value": null,
+        "evidence": [
+          {
+            "message_id": "A1",
+            "quote": "We can do $12,000 for one Reel on January 1, 2027. We need 90 calendar days of footwear exclusivity, starting on the day it posts."
+          }
+        ],
+        "superseded_by": null
+      },
+      {
+        "kind": "category",
+        "state": "proposed",
+        "value": "footwear",
+        "min_value": null,
+        "max_value": null,
+        "evidence": [
+          {
+            "message_id": "A1",
+            "quote": "We can do $12,000 for one Reel on January 1, 2027. We need 90 calendar days of footwear exclusivity, starting on the day it posts."
+          }
+        ],
+        "superseded_by": null
+      },
+      {
+        "kind": "exclusivity_days",
+        "state": "flexible",
+        "value": "90",
+        "min_value": 30,
+        "max_value": 90,
+        "evidence": [
+          {
+            "message_id": "A1",
+            "quote": "We can do $12,000 for one Reel on January 1, 2027. We need 90 calendar days of footwear exclusivity, starting on the day it posts."
+          },
+          {
+            "message_id": "A2",
+            "quote": "We prefer the full 90 days but can consider any term of at least 30 days. Same fee and launch date."
+          }
+        ],
+        "superseded_by": null
+      }
+    ],
+    "diagnosis": {
+      "blocker": "no_conflict",
+      "summary": "Northline proposes a $12,000 fee for one Reel launching on 2027-01-01 with a preferred 90\u2011day footwear exclusivity but is open to any term of at least 30 days.",
+      "owed_by": "brand",
+      "evidence": [
+        {
+          "message_id": "A1",
+          "quote": "We can do $12,000 for one Reel on January 1, 2027. We need 90 calendar days of footwear exclusivity, starting on the day it posts."
+        },
+        {
+          "message_id": "A2",
+          "quote": "We prefer the full 90 days but can consider any term of at least 30 days. Same fee and launch date."
+        }
+      ],
+      "unknowns": []
+    },
+    "supersessions": []
+  },
+  "wording": "Thanks for sharing your proposal. Would you consider {proposal}? If that works, please share the updated terms for review."
+}

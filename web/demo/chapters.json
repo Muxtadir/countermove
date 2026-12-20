@@ -1,0 +1,72 @@
+[
+  [
+    "The decision",
+    "A $12,000 deal at risk",
+    "A twelve thousand dollar Reel is ready to book. The creator likes the fee. The launch date works. But accepting the brand's terms would put a signed campaign at risk."
+  ],
+  [
+    "The facts",
+    "Where the brand can bend",
+    "In Countermove, I start with the actual words. Northline asks for ninety days of footwear exclusivity. Here they give us room to negotiate, down to thirty days."
+  ],
+  [
+    "The facts",
+    "A private commitment",
+    "Maya asks us to check another campaign. Fieldwork has February fifteenth, with eighteen thousand dollars at stake. That signed record stays private."
+  ],
+  [
+    "The decision",
+    "Why one day matters",
+    "Count January first as day one. Day forty five is February fourteenth. One extra day blocks the signed post. The solver finds sixteen valid durations and suggests the longest one."
+  ],
+  [
+    "Manager review",
+    "Protect the other deal",
+    "We can keep the fee, the Reel, and the launch. The draft asks for updated terms without naming Fieldwork. Copying requires my approval. Nothing gets sent."
+  ],
+  [
+    "Stress test",
+    "A booking moves",
+    "What if the booking moves to February tenth? The old approval disappears. Forty days is now the longest option, and the reply adjusts with it."
+  ],
+  [
+    "Stress test",
+    "The last acceptable day",
+    "On January thirty first we have exactly thirty days. That's the last possible deal under the brand's minimum."
+  ],
+  [
+    "Stress test",
+    "When to walk away",
+    "One day earlier, we have twenty nine. The draft disappears. A manager has to reopen the terms or decline."
+  ],
+  [
+    "Replay",
+    "A new message changes the answer",
+    "Back on the original dates, imagine legal makes all ninety days mandatory. Replay shows which message replaced the earlier flexibility. The old offer is off the table."
+  ],
+  [
+    "Follow-up",
+    "Knowing when to wait",
+    "Sometimes the right move is to wait. Forma promised a response by December twenty first. We should give them the full day."
+  ],
+  [
+    "Follow-up",
+    "A timely nudge",
+    "On the twenty second, if nothing comes in, a short follow up becomes appropriate. We can preview it without contacting anyone."
+  ],
+  [
+    "Codex CLI",
+    "A real run, saved for review",
+    "So far, we've used annotated examples. Here, I approved one Codex run from my terminal. Only the fictional creator name and external conversation went to Open AI. The dashboard can reopen the result without another call."
+  ],
+  [
+    "Codex CLI",
+    "Check the model’s work",
+    "We can see the model and how long the run took. Countermove checks its quotes and runs the calendar math again. Forty five days is the ceiling. The shorter alternative gives Maya more flexibility."
+  ],
+  [
+    "Countermove",
+    "Keep the decision with the manager",
+    "I can inspect the sources and review the exact message before copying it. The manager decides whether to negotiate, wait, or walk away."
+  ]
+]

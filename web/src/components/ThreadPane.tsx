@@ -1,0 +1,215 @@
+import { useEffect, useRef } from "react";
+import {
+  Highlighter,
+  LockKeyhole,
+  Link2,
+  ArrowUpRight,
+  MessagesSquare,
+  ListChecks,
+} from "lucide-react";
+import type { Analysis, Evidence, QueueDeal, Term, ThreadMessage } from "../types";
+import { BrandIcon, dateLabel, money } from "./Shared";
+
+function renderText(text: string, quote?: string) {
+  if (!quote) return text;
+  // Backend permits whitespace changes only. Preserve the original message.
+  const words = quote.trim().split(/\s+/);
+  const i = text.replace(/\s+/g, " ").indexOf(words.join(" "));
+  if (i < 0) return text;
+  let from = 0;
+  for (let n = 0; n < i; n++) from += text.slice(from).match(/^\s+/)?.[0].length || 1;
+  let to = from;
+  words.forEach((w, n) => {
+    if (n) to += text.slice(to).match(/^\s+/)?.[0].length || 0;
+    to += w.length;
+  });
+  return (
+    <>
+      {text.slice(0, from)}
+      <mark>{text.slice(from, to)}</mark>
+      {text.slice(to)}
+    </>
+  );
+}
+
+const value = (t: Term) => {
+  if (!t.value) return "Unknown";
+  if (t.kind === "fee") return money(+t.value);
+  if (t.kind === "launch_date") return dateLabel(t.value, true);
+  if (t.kind === "exclusivity_days")
+    return (
+      (t.min_value !== null && t.min_value !== Number(t.value) ? t.min_value + "–" : "") +
+      t.value +
+      " days"
+    );
+  return t.value;
+};
+
+export function ThreadPane({
+  analysis: a,
+  deal,
+  highlight,
+  onHighlight,
+  terms,
+  setTerms,
+  onPickEvidence,
+}: {
+  analysis: Analysis;
+  deal: QueueDeal;
+  highlight: Evidence | null;
+  onHighlight: (v: Evidence | null) => void;
+  terms: boolean;
+  setTerms: (v: boolean) => void;
+  onPickEvidence: (e: Evidence) => void;
+}) {
+  const active = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (highlight && !terms) {
+      const el = active.current;
+      if (
+        el &&
+        (el.getBoundingClientRect().top < 70 || el.getBoundingClientRect().bottom > innerHeight)
+      )
+        el.scrollIntoView({ block: "center" });
+    }
+  }, [highlight, terms]);
+  const focal = a.thread.filter((m) => m.deal_id === a.deal_id);
+  const linked = a.thread.filter((m) => m.deal_id !== a.deal_id);
+  const sources = [
+    ...a.diagnosis.evidence,
+    ...a.terms.flatMap((t) => t.evidence),
+    ...a.feasibility.hard_limits.map((h) => h.source),
+  ];
+  const ids = [...new Set(sources.map((e) => e.message_id))];
+  function message(m: ThreadMessage, cross = false) {
+    const selected = highlight?.message_id === m.id,
+      internal = m.visibility === "internal";
+    const replaced = a.supersessions.some(([id]) => m.id === id);
+    const quote = sources.find((e) => e.message_id === m.id);
+    return (
+      <div
+        key={m.id}
+        className={"msg" + (selected ? " active" : "") + (cross ? " linked" : "")}
+        ref={selected ? active : null}
+      >
+        <div className="row msg-head">
+          {cross || m.speaker === deal.brand ? (
+            <BrandIcon brand={cross ? a.signed_booking!.brand : deal.brand} />
+          ) : (
+            <span className="initials">
+              {m.speaker === "Manager"
+                ? "TM"
+                : deal.creator
+                    .split(" ")
+                    .map((s) => s[0])
+                    .join("")}
+            </span>
+          )}
+          <strong>{cross ? a.signed_booking?.brand : internal ? deal.creator : m.speaker}</strong>
+          {internal && (
+            <span className="private">
+              <LockKeyhole />
+              Private
+            </span>
+          )}
+          <time>{dateLabel(m.timestamp)}</time>
+        </div>
+        <div className="msg-text">
+          {renderText(m.text, selected ? highlight?.quote : undefined)}
+        </div>
+        {replaced && (
+          <span className="replaced">
+            {a.backend === "fixture"
+              ? "Replaced by the legal update"
+              : "Replaced by a later message"}
+          </span>
+        )}
+        {quote && (
+          <button
+            className="source-link"
+            aria-pressed={selected}
+            aria-label={(selected ? "Clear" : "Highlight") + " evidence " + m.id}
+            title="Highlight source"
+            onClick={() => onHighlight(selected ? null : quote)}
+          >
+            <Highlighter />
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <section className="panel panel-thread">
+      <nav aria-label="Evidence views" className="tabs">
+        <button aria-pressed={!terms} onClick={() => setTerms(false)}>
+          <MessagesSquare />
+          Thread <span className="count">{focal.length}</span>
+        </button>
+        <button aria-pressed={terms} onClick={() => setTerms(true)}>
+          <ListChecks />
+          Deal terms
+        </button>
+      </nav>
+      {terms ? (
+        <div className="facts">
+          {a.terms.map((t, i) => (
+            <div key={i}>
+              <div className="row spread">
+                <strong>{t.kind.replace(/_/g, " ")}</strong>
+                <span>{t.state}</span>
+              </div>
+              <p>{value(t)}</p>
+              {t.evidence.map((e, j) => (
+                <button key={j} className="link" onClick={() => onPickEvidence(e)}>
+                  “{e.quote}” <ArrowUpRight />
+                </button>
+              ))}
+            </div>
+          ))}
+          {!a.terms.length && (
+            <p>No commercial terms have been verified. Check the thread for the open question.</p>
+          )}
+          {a.diagnosis.evidence.map((e, i) => (
+            <button key={i} className="citation" onClick={() => onPickEvidence(e)}>
+              “{e.quote}”<ArrowUpRight />
+            </button>
+          ))}
+          {a.feasibility.hard_limits.map((h, i) => (
+            <button key={i} className="citation" onClick={() => onPickEvidence(h.source)}>
+              <LockKeyhole />
+              {h.description}
+              <ArrowUpRight />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="thread">{focal.map((m) => message(m))}</div>
+          {linked.length > 0 && (
+            <div className="booking">
+              <h3>
+                <Link2 />
+                Linked booking
+              </h3>
+              {linked.map((m) => message(m, true))}
+            </div>
+          )}
+          {ids.length > 0 && (
+            <button
+              className="link cycle"
+              onClick={() => {
+                const index = ids.indexOf(highlight?.message_id || "");
+                const id = ids[(index + 1) % ids.length];
+                onPickEvidence(sources.find((e) => e.message_id === id)!);
+              }}
+            >
+              <Highlighter />
+              {highlight ? "Next source" : "Highlight evidence"} · {ids.length} sources
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

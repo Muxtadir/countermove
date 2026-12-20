@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# SQLite
+*.sqlite3
+*.sqlite3-journal
+
+# Node / Vite
+node_modules/
+dist/
+web/dist/
+
+# Env
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+test-results/
+playwright-report/
+*.sqlite3-*
+build/
+
+# OS
+.DS_Store
+
+.ruff_cache/
+
+# Personal Codex CLI review cache
+.countermove/
+
+web/test-results-offline/
+
+# Private recording, provider state, local configuration and keys
+docs/Countermove.mp4
+*.pem
+*.p12
+*.key
+*.pfx
+*.env
+*.env.*
+!.env.example
+secrets/
+.secrets/
+*.credentials.json
+*.log
+.venv*/
+.vercel/
+.render/
