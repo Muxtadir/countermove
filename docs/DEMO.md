@@ -8,7 +8,7 @@ Start on Northline at desktop width with the default booking. Use the synthetic 
 
 ## 0:20–0:45 · Show the source
 
-Click **at least 30 days**, then **signed Fieldwork booking**.
+Click **Deal X-ray**, **at least 30 days**, then **Conflict map** and **Verify signed record**.
 
 “These are fictional messages with saved annotations. Northline explicitly allows a shorter term. Maya privately asks us to check her other campaign. The signed record shows Fieldwork on February fifteenth. Each link takes me to the words behind the decision.”
 
@@ -20,7 +20,7 @@ Expand **Why 45 days?**
 
 ## 1:05–1:25 · Protect the creator
 
-Open **Review draft**. Show the disabled copy control. Review the wording, check approval and close without copying.
+Open **Review draft** and choose **Warm**. Show the disabled copy control. Review the wording, check approval and close without copying.
 
 “The reply contains the revised terms. Fieldwork’s name, fee and Maya’s private note stay out. The app requires my approval before copying. It cannot send a message or sign a deal.”
 
@@ -38,11 +38,11 @@ Select **Reset demo**, **Replay**, then **Legal update**.
 
 ## 2:15–2:35 · Show a fresh case
 
-Choose **New analysis** and **Analyze locally**.
+Choose **Try Your Own Deal** and **Analyze locally**.
 
 “This editable skincare offer produces a different answer, thirty-eight days. Here we used local rules. With credentials and explicit approval, a model can read less structured messages. The same evidence checks and decision rules still apply. Next we want to validate against the organizer’s starter threads.”
 
-## Recorded walkthrough
+## Earlier recorded walkthrough
 
 The private local recording (excluded from Git) runs 2 minutes 20.5 seconds. It uses the same Northline decision, boundaries and legal update as the offline talk above. The ending switches to Forma’s dated promise and then loads the real saved Codex review. The timestamp and duration describe the original CLI run. This is an edited sequence of Chrome captures with synthetic narration. The [chapter script](../web/demo/chapters.json) contains the exact spoken words.
 

@@ -1,6 +1,11 @@
 // Shapes returned by the Countermove API. Kept narrow to what the UI renders.
 
 export interface QueueDeal {
+  sector?: string;
+  amount?: number | null;
+  basis?: string;
+  latest?: string;
+  signed?: SignedBooking | null;
   deal_id: string;
   creator: string;
   brand: string;
@@ -66,6 +71,7 @@ export interface Draft {
 }
 
 export interface SignedBooking {
+  exclusivity_days: number;
   brand: string;
   category: string;
   launch: string;
@@ -140,3 +146,23 @@ export interface CustomThread {
     exclusivity_days: number;
   } | null;
 }
+
+export type Experiment = {
+  launch: string;
+  fee: number;
+  scope: string;
+  quantity: number;
+  category: string;
+  requested: number;
+  floor: number;
+  mandatory: boolean;
+  booking: CustomThread["booking"];
+};
+export type Simulation = {
+  best: Counteroffer | null;
+  minimum: number;
+  choices: number;
+  conflicts: string[];
+  per_unit: number;
+  scope: string;
+};

@@ -29,11 +29,15 @@ export function Diagnosis({
   onPickEvidence: pick,
   onAdjust,
   owner,
+  tools,
+  pending,
 }: {
   analysis: Analysis;
   onPickEvidence: (ev: Evidence) => void;
   onAdjust: () => void;
   owner: string;
+  tools: React.ReactNode;
+  pending: boolean;
 }) {
   const d = a.diagnosis,
     f = a.feasibility,
@@ -103,46 +107,53 @@ export function Diagnosis({
             <TextSearch />“{e.quote}” <MoveUpRight />
           </button>
         ))}
-      <div className={"recommend " + (!co && timeline ? "blocked" : "")}>
-        <span className="icon-tile">
-          <CornerDownRight />
-        </span>
-        <div>
-          <strong>{title}</strong>
-          {co && (
-            <p>
-              Keep {money(co.fee)} and the {dateLabel(co.launch)} launch.
-              {co.exclusivity_days > 0 && (
-                <> Exclusivity ends {dateLabel(co.exclusivity_end_inclusive)}.</>
-              )}
-            </p>
-          )}
-          {!co && timeline && (
-            <p>
-              {signed &&
-              f.min_days > 0 &&
-              term(a, "launch_date")?.value &&
-              signed.launch >= term(a, "launch_date")!.value! ? (
-                <>
-                  Only{" "}
-                  {Math.round(
-                    (Date.parse(signed.launch) - Date.parse(term(a, "launch_date")!.value!)) /
-                      86400000,
-                  )}{" "}
-                  days are clear before {signed.brand}. The brand requires {f.min_days}.
-                </>
-              ) : (
-                f.conflicting_facts[0]
-              )}
-            </p>
+      {pending ? (
+        <p role="status" className="note">
+          Rechecking terms…
+        </p>
+      ) : (
+        <div className={"recommend " + (!co && timeline ? "blocked" : "")}>
+          <span className="icon-tile">
+            <CornerDownRight />
+          </span>
+          <div>
+            <strong>{title}</strong>
+            {co && (
+              <p>
+                {money(co.fee)} · Launch {dateLabel(co.launch)}
+                {co.exclusivity_days > 0 && (
+                  <> · Exclusive through {dateLabel(co.exclusivity_end_inclusive)}</>
+                )}
+              </p>
+            )}
+            {!co && timeline && (
+              <p>
+                {signed &&
+                f.min_days > 0 &&
+                term(a, "launch_date")?.value &&
+                signed.launch >= term(a, "launch_date")!.value! ? (
+                  <>
+                    Only{" "}
+                    {Math.round(
+                      (Date.parse(signed.launch) - Date.parse(term(a, "launch_date")!.value!)) /
+                        86400000,
+                    )}{" "}
+                    days are clear before {signed.brand}. The brand requires {f.min_days}.
+                  </>
+                ) : (
+                  f.conflicting_facts[0]
+                )}
+              </p>
+            )}
+          </div>
+          {co && a.backend === "fixture" && (
+            <button className="link adjust" onClick={onAdjust}>
+              Adjust <ArrowRight />
+            </button>
           )}
         </div>
-        {co && a.backend === "fixture" && (
-          <button className="link adjust" onClick={onAdjust}>
-            Adjust <ArrowRight />
-          </button>
-        )}
-      </div>
+      )}
+      {tools}
     </section>
   );
 }

@@ -20,6 +20,20 @@ export const money = (n: number) => "$" + n.toLocaleString("en-US");
 
 export function BrandIcon({ brand }: { brand: string }) {
   const marks: Record<string, ReactNode> = {
+    Sora: <path d="M16 16C-3 14 9-5 16 10c7-15 19 4 0 6 19 2 7 21 0 6-7 15-19-4 0-6Z" />,
+    Brio: (
+      <path
+        d="M5 5h12c9 0 10 8 5 11 8 3 5 12-3 12H5Zm7 5v4h5a2 2 0 0 0 0-4Zm0 9v4h6a2 2 0 0 0 0-4Z"
+        fillRule="evenodd"
+      />
+    ),
+    Talo: (
+      <g fill="none" stroke="currentColor" strokeWidth="3">
+        <circle cx="16" cy="16" r="11" />
+        <path d="M16 27V16Q16 8 5 16M16 16Q18 9 26 13" />
+      </g>
+    ),
+    Rove: <path d="M3 25 14 6h7L10 25Zm11 0 10-17 5 8-6 9Z" />,
     Northline: <path d="M2 25 14 5l4.5 7.5L11 25H2Zm12 0 7-12 8 12H14Z" />,
     Atlas: (
       <g fill="none" stroke="currentColor" strokeWidth="2.1">
@@ -82,5 +96,37 @@ export function Modal({
         {children}
       </div>
     </dialog>
+  );
+}
+
+const portraits = [
+  "Maya Ortiz",
+  "Noah Kim",
+  "Sofia Patel",
+  "Jules Carter",
+  "Elle Morgan",
+  "Theo Jameson",
+  "Liv Meyer",
+  "Iris Chen",
+  "Manager",
+];
+export function Avatar({ name }: { name: string }) {
+  const i = portraits.indexOf(name);
+  if (i < 0)
+    return (
+      <span className="initials" aria-hidden="true">
+        {name
+          .split(/\s+/)
+          .map((s) => s[0])
+          .slice(0, 2)
+          .join("")}
+      </span>
+    );
+  return (
+    <span
+      className="avatar"
+      aria-hidden="true"
+      style={{ backgroundPosition: (i % 3) * 50 + "% " + Math.floor(i / 3) * 50 + "%" }}
+    />
   );
 }

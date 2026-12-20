@@ -3,7 +3,7 @@ import {
   CalendarDays,
   Sparkles,
   ShieldCheck,
-  UserRound,
+  PanelRight,
   Video,
   History,
   SlidersHorizontal,
@@ -16,9 +16,13 @@ import { Diagnosis } from "./Diagnosis";
 import { ThreadPane } from "./ThreadPane";
 import { Scenario, Replay } from "./Scenario";
 import { ReplyPane } from "./ReplyPane";
-import { BrandIcon, dateLabel, money, term } from "./Shared";
+import { Protection } from "./Protection";
+import { Avatar, BrandIcon, dateLabel, money, term } from "./Shared";
 
 interface Props {
+  lab: () => void;
+  log: (description: string) => void;
+  guide: number;
   analysis: Analysis;
   deal: QueueDeal;
   change: (next: ScenarioState) => void;
@@ -32,6 +36,9 @@ interface Props {
 }
 
 export function Workspace({
+  lab,
+  log,
+  guide,
   analysis: a,
   deal,
   change,
@@ -46,6 +53,7 @@ export function Workspace({
   const [highlight, setHighlight] = useState<Evidence | null>(null);
   const [panel, open] = useState<"scenario" | "replay" | null>(null);
   const [play, playing] = useState(false);
+  const [hidden, hide] = useState(false);
   const [terms, setTerms] = useState(false);
   const launch = term(a, "launch_date")?.value;
   const fee = term(a, "fee")?.value;
@@ -54,8 +62,23 @@ export function Workspace({
     history || !!state.review_date || !!state.signed_launch || state.selected_days !== undefined;
   const replay = (step: number) => change({ step, signed_launch: state.signed_launch });
   useEffect(() => {
-    setHighlight(null);
-  }, [epoch]);
+    setTerms(false);
+    if (!guide) {
+      setHighlight(null);
+      return;
+    }
+    hide(false);
+    const id = guide === 2 ? "B1" : guide >= 6 ? "A4" : guide === 4 ? "A2" : "A1";
+    const msg = a.thread.find((m) => m.id === id);
+    setHighlight(
+      msg
+        ? {
+            message_id: id,
+            quote: guide === 3 ? msg.text.slice(msg.text.indexOf("We need")) : msg.text,
+          }
+        : null,
+    );
+  }, [epoch, a, guide]);
   useEffect(() => {
     if (!play || busy) return;
     if (state.step >= deal.steps.length) {
@@ -76,6 +99,7 @@ export function Workspace({
   };
   const toggle = (p: "replay" | "scenario") => {
     playing(false);
+    hide(false);
     open(panel === p ? null : p);
   };
   useEffect(() => {
@@ -95,7 +119,10 @@ export function Workspace({
           ? "Blocked"
           : "Stalled";
   return (
-    <div className="workspace" aria-busy={busy}>
+    <div
+      className={"workspace " + (hidden ? "hide-intel " : "") + "phase-" + guide}
+      aria-busy={busy}
+    >
       <header className="deal-head row spread">
         <div className="identity row">
           <BrandIcon brand={deal.brand} />
@@ -109,13 +136,18 @@ export function Workspace({
             </div>
             <div className="meta">
               <span>
-                <UserRound />
+                <Avatar name={deal.creator} />
                 {deal.creator}
               </span>
               <span>
                 <Video />
                 {deal.campaign}
               </span>
+              {!fee && deal.amount != null && !history && a.backend === "fixture" && (
+                <span>
+                  {deal.basis} · {money(deal.amount)}
+                </span>
+              )}
               {fee && (
                 <span>
                   <CircleDollarSign />
@@ -131,54 +163,71 @@ export function Workspace({
             </div>
           </div>
         </div>
-        <div className="row controls">
-          {groq && !custom && !a.inference && !a.review && (
-            <button className="btn saved-open" disabled={busy || play} onClick={settings}>
-              <Sparkles />
-              Try Groq AI
-            </button>
-          )}
-          {saved && a.has_saved && (
-            <button className="btn saved-open" onClick={saved} disabled={busy}>
-              <Sparkles />
-              Saved Codex
-            </button>
-          )}
-          {custom && (
-            <button className="btn" onClick={settings}>
-              <SlidersHorizontal />
-              Edit thread
-            </button>
-          )}
-          {!custom && (altered || a.is_live || a.inference || a.review) && (
-            <button className="btn" onClick={reset} title="Reset to demo">
-              <RotateCcw />
-              Reset
-            </button>
-          )}
-          {!custom && !a.is_live && !a.inference && !a.review && (
-            <>
-              <button
-                className="btn"
-                aria-expanded={panel === "replay"}
-                onClick={() => toggle("replay")}
-              >
-                <History />
-                Replay
+        {!guide && (
+          <div className="row controls">
+            {groq && !custom && !a.inference && !a.review && (
+              <button className="btn saved-open" disabled={busy || play} onClick={settings}>
+                <Sparkles />
+                Try Groq AI
               </button>
-              {a.signed_booking && (
+            )}
+            {saved && a.has_saved && (
+              <button className="btn saved-open" onClick={saved} disabled={busy}>
+                <Sparkles />
+                Saved Codex
+              </button>
+            )}
+            {custom && (
+              <button className="btn" onClick={settings}>
+                <SlidersHorizontal />
+                Edit thread
+              </button>
+            )}
+            {!custom && (altered || a.is_live || a.inference || a.review) && (
+              <button className="btn" onClick={reset} title="Reset to demo">
+                <RotateCcw />
+                Reset
+              </button>
+            )}
+            {!custom && !a.is_live && !a.inference && !a.review && (
+              <>
                 <button
                   className="btn"
-                  aria-expanded={panel === "scenario"}
-                  onClick={() => toggle("scenario")}
+                  aria-expanded={panel === "replay"}
+                  onClick={() => toggle("replay")}
                 >
-                  <SlidersHorizontal />
-                  Test scenario
+                  <History />
+                  Replay
                 </button>
-              )}
-            </>
-          )}
-        </div>
+                {a.signed_booking && (
+                  <button
+                    className="btn"
+                    aria-expanded={panel === "scenario"}
+                    onClick={() => toggle("scenario")}
+                  >
+                    <SlidersHorizontal />
+                    Test scenario
+                  </button>
+                )}
+              </>
+            )}
+            {a.feasibility.requested_days > 0 && a.backend !== "fixture" && (
+              <button className="btn open-lab" disabled={busy} onClick={lab}>
+                <SlidersHorizontal />
+                What-if Lab
+              </button>
+            )}
+            <button
+              className="icon-btn collapse-right"
+              title="Toggle intelligence"
+              aria-label="Toggle intelligence"
+              aria-expanded={!hidden}
+              onClick={() => hide(!hidden)}
+            >
+              <PanelRight />
+            </button>
+          </div>
+        )}
       </header>
       {a.inference ? (
         <section className="review-banner groq-run" aria-label="Groq analysis">
@@ -199,7 +248,11 @@ export function Workspace({
           <time dateTime={a.inference.finished}>
             {new Date(a.inference.finished).toLocaleString()}
           </time>
-          <span>{a.inference.ai_wording ? "AI draft · Terms checked" : "Evidence checked"}</span>
+          <span>
+            {a.inference.ai_wording && (!guide || guide >= 5)
+              ? "AI draft · Terms checked"
+              : "Evidence checked"}
+          </span>
         </section>
       ) : a.review ? (
         <section className="review-banner" aria-label="Saved analysis">
@@ -228,10 +281,11 @@ export function Workspace({
           Reset to resume the saved demo.
         </div>
       ) : panel === "scenario" ? (
-        <Scenario analysis={a} state={state} change={change} reset={reset} />
+        <Scenario lab={lab} analysis={a} state={state} change={change} reset={reset} />
       ) : panel === "replay" ? (
         <Replay {...{ play, playing, deal, replay, state }} />
       ) : (
+        !guide &&
         altered && (
           <div className="info-box row spread">
             Simulation only ·{" "}
@@ -244,10 +298,45 @@ export function Workspace({
         )
       )}
       <div className="ws-grid">
+        <ThreadPane
+          guided={!!guide}
+          analysis={a}
+          deal={deal}
+          highlight={highlight}
+          onHighlight={setHighlight}
+          terms={terms}
+          setTerms={setTerms}
+          onPickEvidence={pick}
+        />
         <div className="decision">
+          <div className="intel-title row spread">
+            <h2>
+              <Sparkles />
+              Deal intelligence
+            </h2>
+            <span>{a.backend === "fixture" ? "Demo · Rules checked" : a.label}</span>
+          </div>
           <Diagnosis
             analysis={a}
             onPickEvidence={pick}
+            pending={busy}
+            tools={
+              !guide &&
+              !busy &&
+              !play && (
+                <Protection
+                  a={a}
+                  deal={deal}
+                  pick={pick}
+                  lab={lab}
+                  choose={
+                    a.backend === "fixture"
+                      ? (days) => change({ ...state, selected_days: days })
+                      : undefined
+                  }
+                />
+              )
+            }
             onAdjust={() => {
               playing(false);
               open("scenario");
@@ -316,41 +405,37 @@ export function Workspace({
               )}
             </section>
           )}
-          <ReplyPane
-            key={epoch}
-            analysis={a}
-            brand={deal.brand}
-            pending={busy || play}
-            historic={history || !!state.signed_launch || !!state.review_date}
-          />
-          <button className="provenance" onClick={settings} disabled={busy}>
-            {a.backend === "groq_recording"
-              ? "Recorded Groq example"
-              : a.inference
-                ? a.inference.cached
-                  ? "Cached Groq analysis"
-                  : "Live Groq analysis"
-                : a.review
-                  ? "Saved Codex CLI"
-                  : a.provider === "ollama"
-                    ? "Llama 2"
-                    : a.is_live
-                      ? "Live extraction"
-                      : custom
-                        ? "Local rules"
-                        : "Saved demo extraction"}{" "}
-            · Local constraint checks <ChevronDown />
-          </button>
+          {(!guide || guide >= 5) && (
+            <ReplyPane
+              key={epoch}
+              log={log}
+              analysis={a}
+              brand={deal.brand}
+              pending={busy || play}
+              historic={!!guide || history || !!state.signed_launch || !!state.review_date}
+            />
+          )}
+          {!guide && (
+            <button className="provenance" onClick={settings} disabled={busy}>
+              {a.backend === "groq_recording"
+                ? "Recorded Groq example"
+                : a.inference
+                  ? a.inference.cached
+                    ? "Cached Groq analysis"
+                    : "Live Groq analysis"
+                  : a.review
+                    ? "Saved Codex CLI"
+                    : a.provider === "ollama"
+                      ? "Llama 2"
+                      : a.is_live
+                        ? "Live extraction"
+                        : custom
+                          ? "Local rules"
+                          : "Saved demo extraction"}{" "}
+              · Local constraint checks <ChevronDown />
+            </button>
+          )}
         </div>
-        <ThreadPane
-          analysis={a}
-          deal={deal}
-          highlight={highlight}
-          onHighlight={setHighlight}
-          terms={terms}
-          setTerms={setTerms}
-          onPickEvidence={pick}
-        />
       </div>
     </div>
   );

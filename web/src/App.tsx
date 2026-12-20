@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   Plus,
+  PlayCircle,
   CircleHelp,
   Clock3,
   FlaskConical,
@@ -27,7 +28,10 @@ import type {
   ScenarioState,
 } from "./types";
 import { Workspace } from "./components/Workspace";
-import { BrandIcon, Modal } from "./components/Shared";
+import { Guide } from "./components/Guide";
+import { Lab } from "./components/Lab";
+import { Rail, Portfolio, type Destination, type LogItem } from "./components/Portfolio";
+import { Avatar, BrandIcon, Modal, dateLabel, money, term } from "./components/Shared";
 
 function ModelDialog({
   analysis,
@@ -168,8 +172,65 @@ export default function App() {
   const [busy, loading] = useState(true);
   const [modal, open] = useState<"help" | "model" | "new" | "edit" | null>(null);
   const [custom, setCustom] = useState<CustomThread | null>(null);
+  const [view, navigate] = useState<Destination>("Deal Inbox");
+  const [all, expand] = useState(false);
+  const [guide, stage] = useState(0);
+  const [events, record] = useState<LogItem[]>([]);
+  // A failed recheck must never make the previous proposal actionable again.
+  const [held, hold] = useState(false);
+  const [sample, setSample] = useState<Analysis | null>(null);
+  function log(description: string, deal?: QueueDeal) {
+    record((old) =>
+      [
+        { time: new Date(), description, deal: deal?.deal_id === "synthetic" ? undefined : deal },
+        ...old,
+      ].slice(0, 100),
+    );
+  }
+  function go(v: Destination) {
+    drawer(false);
+    if (guide) walk(0);
+    navigate(v);
+    if (v === "Deal Inbox") {
+      collapse(false);
+      if (view === v && matchMedia("(max-width: 970px)").matches) drawer(true);
+    }
+    window.scrollTo({ top: 0 });
+  }
+  function walk(n: number) {
+    const deal = queue[0];
+    if (!deal) return;
+    if (n === 0) {
+      pick(deal);
+      return;
+    }
+    filter("");
+    by("");
+    expand(false);
+    drawer(false);
+    navigate("Deal Inbox");
+    setCustom(null);
+    select(deal);
+    stage(n);
+    const step = n >= 6 ? 4 : 3;
+    const recorded = n >= 3 && n <= 5;
+    if (
+      n === 5 ||
+      !guide ||
+      analysis?.step !== step ||
+      (analysis?.backend === "groq_recording") !== recorded
+    ) {
+      show(null);
+      void load(deal, { step }, undefined, recorded ? "recording" : false);
+    }
+    window.scrollTo({ top: 0 });
+  }
   function finish(input: CustomThread, result: Analysis) {
     current.current?.abort();
+    stage(0);
+    navigate("Deal Inbox");
+    hold(false);
+    log("Custom thread analyzed · " + result.label);
     setCustom(input);
     invalidate((n) => n + 1);
     select({
@@ -221,10 +282,29 @@ export default function App() {
             ? await fetchSaved(deal.deal_id, next.step, ctl.signal)
             : await solveDeal(deal.deal_id, next, ctl.signal, approval);
       if (!ctl.signal.aborted) {
+        if (
+          deal.rank === 1 &&
+          !approval &&
+          !saved &&
+          next.step === deal.current &&
+          !next.signed_launch &&
+          next.selected_days === undefined
+        )
+          setSample(result);
+        log(
+          result.step === 4 && deal.rank === 1 && result.draft.status !== "ready_for_review"
+            ? "Legal update · draft withdrawn"
+            : result.feasibility.selected
+              ? result.label + " · " + result.feasibility.selected.exclusivity_days + " days"
+              : result.diagnosis.blocker.replace(/_/g, " "),
+          deal,
+        );
+        hold(false);
         show(result);
         setState(next);
       }
     } catch (e) {
+      if (!ctl.signal.aborted) stage(0);
       if (
         !ctl.signal.aborted &&
         approval?.provider === "groq" &&
@@ -237,6 +317,7 @@ export default function App() {
         try {
           const replay = await fetchRecording(ctl.signal);
           if (!ctl.signal.aborted) {
+            hold(false);
             show(replay);
             setState(next);
             report(
@@ -249,6 +330,7 @@ export default function App() {
           /* The previous demo remains available if the server is offline. */
         }
       }
+      if (ctl === current.current && !saved && analysis) hold(true);
       if (ctl.signal.reason === "timeout") report("The request timed out. Try again.");
       else if (!ctl.signal.aborted)
         report(e instanceof Error ? e.message : "Analysis unavailable.");
@@ -258,6 +340,10 @@ export default function App() {
     }
   }
   function pick(deal: QueueDeal) {
+    stage(0);
+    navigate("Deal Inbox");
+    hold(false);
+    if (deal.rank > 5) expand(true);
     select(deal);
     setCustom(null);
     drawer(false);
@@ -278,7 +364,9 @@ export default function App() {
       .catch(() => {
         if (active) {
           loading(false);
-          report("Could not open the deal inbox. Check the local API.");
+          report(
+            "Could not open the deal inbox. The service may still be starting. Retry in a moment.",
+          );
         }
       });
     function key(e: KeyboardEvent) {
@@ -290,6 +378,7 @@ export default function App() {
       )
         return;
       e.preventDefault();
+      navigate("Deal Inbox");
       collapse(false);
       if (matchMedia("(max-width: 970px)").matches) drawer(true);
       requestAnimationFrame(() => searchRef.current?.focus());
@@ -304,13 +393,22 @@ export default function App() {
 
   const matches = queue.filter(
     (d) =>
+      (all || !!search.trim() || d.rank <= 5) &&
       (!owner || d.next_owner === owner) &&
-      [d.brand, d.creator, d.headline, d.campaign]
+      [d.brand, d.creator, d.headline, d.campaign, d.sector]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
   const close = () => open(null);
+  const inbox = view === "Deal Inbox";
+  const labSource =
+    !held &&
+    analysis?.feasibility.requested_days &&
+    ["category", "fee", "launch_date"].every((k) => term(analysis, k)?.value)
+      ? analysis
+      : sample;
+
   const canRecord =
     selected?.deal_id === "northline-reel-2027" &&
     state.step === 3 &&
@@ -328,12 +426,21 @@ export default function App() {
           void load(selected, { step: state.step }, undefined, true);
         }
       : undefined;
+  const openPortfolioDeal = (deal: QueueDeal) => {
+    by("");
+    filter("");
+    pick(deal);
+  };
   const settings = () => {
     drawer(false);
+    if (guide) return;
+    if (custom) invalidate((n) => n + 1);
     open(custom ? "edit" : "model");
   };
   return (
-    <div className={`app ${collapsed ? "collapsed" : ""} ${mobile ? "expanded" : ""}`}>
+    <div
+      className={`app ${collapsed ? "collapsed" : ""} ${mobile ? "expanded" : ""} ${inbox ? "" : "section-open"} ${guide ? "tour" : ""}`}
+    >
       <header className="topbar">
         <div className="row">
           <div className="brand">
@@ -345,28 +452,48 @@ export default function App() {
             title="Toggle inbox"
             aria-label="Toggle inbox"
             onClick={() =>
-              matchMedia("(max-width: 970px)").matches ? drawer(!mobile) : collapse(!collapsed)
+              !inbox
+                ? go("Deal Inbox")
+                : matchMedia("(max-width: 970px)").matches
+                  ? drawer(!mobile)
+                  : collapse(!collapsed)
             }
           >
             <PanelLeft />
           </button>
-          <span className="workspace-label">Deal workspace</span>
+          <span className="workspace-label">{view}</span>
         </div>
         <div className="row utilities">
+          {!guide && (
+            <button
+              className="btn demo-start"
+              disabled={busy || !queue.length}
+              onClick={() => walk(1)}
+              aria-label="Start Guided Demo"
+            >
+              <PlayCircle />
+              <span>Start Guided Demo</span>
+              <span className="short-demo">Demo</span>
+            </button>
+          )}
           <button
-            className="btn new"
+            className="primary new"
             onClick={() => {
               drawer(false);
               open("new");
             }}
-            disabled={busy}
+            disabled={busy || !!guide}
             aria-label="New analysis"
-            title="New analysis"
+            title="Try Your Own Deal"
           >
             <Plus />
-            <span>New analysis</span>
+            <span>Try Your Own Deal</span>
           </button>
-          <button className="mode" disabled={!analysis || busy} onClick={settings}>
+          <button
+            className="mode"
+            disabled={!analysis || busy || !!guide || (held && !custom)}
+            onClick={settings}
+          >
             {analysis?.inference || analysis?.is_live ? <Sparkles /> : <FlaskConical />}
             {analysis?.backend === "groq_recording"
               ? "Groq · Offline"
@@ -394,96 +521,132 @@ export default function App() {
             <CircleHelp />
           </button>
           <span className="profile" title="Talent manager">
-            TM
+            <Avatar name="Manager" />
           </span>
         </div>
       </header>
       <div className="layout">
+        <Rail view={view} go={go} />
         {mobile && (
           <button className="shade" aria-label="Close inbox" onClick={() => drawer(false)} />
         )}
-        <aside className="queue" aria-label="Deal inbox">
-          <div className="row spread">
-            <h2>
-              Deal inbox <span className="count">{matches.length}</span>
-            </h2>
-            <label
-              className={"icon-btn filter " + (owner ? "on" : "")}
-              title="Filter by next owner"
-            >
-              <ListFilter />
-              <select
-                aria-label="Filter by next owner"
-                value={owner}
-                onChange={(e) => by(e.target.value)}
+        {inbox && (
+          <aside className="queue" aria-label="Deal inbox">
+            <div className="row spread">
+              <h2>
+                Deal inbox <span className="count">{matches.length}</span>
+              </h2>
+              <label
+                className={"icon-btn filter " + (owner ? "on" : "")}
+                title="Filter by next owner"
               >
-                <option value="">All deals</option>
-                <option value="manager">My turn</option>
-                <option value="brand">Waiting on brand</option>
-              </select>
-            </label>
-          </div>
-          <div className="search">
-            <Search />
-            <input
-              type="search"
-              ref={searchRef}
-              placeholder="Search deals"
-              aria-label="Search deals"
-              value={search}
-              onChange={(e) => filter(e.target.value)}
-            />
-            {!search && <kbd>/</kbd>}
-          </div>
-          {owner && (
-            <button className="link filter-reset" onClick={() => by("")}>
-              {owner === "brand" ? "Waiting on brand" : "My turn"} <X />
-            </button>
-          )}
-          <div className="queue-list">
-            {matches.map((d) => (
-              <button
-                key={d.deal_id}
-                className="queue-item"
-                aria-pressed={selected?.deal_id === d.deal_id}
-                onClick={() => pick(d)}
-              >
-                <BrandIcon brand={d.brand} />
-                <span className="queue-body">
-                  <strong>{d.brand}</strong>
-                  <span>{d.creator}</span>
-                  <span className={"reason " + d.next_owner}>
-                    {d.next_owner === "manager" ? <span className="dot" /> : <Clock3 />}
-                    {d.headline}
-                  </span>
-                </span>
-              </button>
-            ))}
-            {!matches.length && (
-              <div className="empty">
-                <Inbox />
-                No matching deals
-                <button
-                  className="link"
-                  onClick={() => {
-                    filter("");
-                    by("");
-                  }}
+                <ListFilter />
+                <select
+                  aria-label="Filter by next owner"
+                  value={owner}
+                  onChange={(e) => by(e.target.value)}
                 >
-                  Clear filters
-                </button>
-              </div>
+                  <option value="">All owners</option>
+                  <option value="manager">My turn</option>
+                  <option value="brand">Waiting on brand</option>
+                </select>
+              </label>
+            </div>
+            <div className="search">
+              <Search />
+              <input
+                type="search"
+                ref={searchRef}
+                placeholder="Search deals"
+                aria-label="Search deals"
+                value={search}
+                onChange={(e) => filter(e.target.value)}
+              />
+              {!search && <kbd>/</kbd>}
+            </div>
+            <div className="buckets">
+              <button
+                aria-current={!all && !search.trim() ? "true" : undefined}
+                onClick={() => {
+                  expand(false);
+                  filter("");
+                }}
+              >
+                Priority
+              </button>
+              <button
+                aria-current={all || search.trim() ? "true" : undefined}
+                onClick={() => expand(true)}
+              >
+                All deals · {queue.length}
+              </button>
+            </div>
+            {owner && (
+              <button className="link filter-reset" onClick={() => by("")}>
+                {owner === "brand" ? "Waiting on brand" : "My turn"} <X />
+              </button>
             )}
-          </div>
-          <div className="queue-bottom">
-            <button disabled={!analysis || busy} onClick={settings}>
-              <Settings2 /> Analysis settings
-            </button>
-            <span>
-              <ShieldCheck /> Manager review only
-            </span>
-          </div>
-        </aside>
+            <div className="queue-list">
+              {matches.map((d) => (
+                <button
+                  key={d.deal_id}
+                  className="queue-item"
+                  aria-pressed={selected?.deal_id === d.deal_id}
+                  onClick={() => pick(d)}
+                >
+                  <span className="stack">
+                    <BrandIcon brand={d.brand} />
+                    <Avatar name={d.creator} />
+                  </span>
+                  <span className="queue-body">
+                    <span className="row spread">
+                      <strong>{d.brand}</strong>
+                      <time>{d.latest && dateLabel(d.latest)}</time>
+                    </span>
+                    <span className="row spread">
+                      {d.creator}
+                      <span className="amount" title={d.basis}>
+                        {d.amount != null
+                          ? (d.basis === "Proposed" ? "" : d.basis + " ") + money(d.amount)
+                          : d.basis}
+                      </span>
+                    </span>
+                    <span className={"reason " + d.next_owner}>
+                      {d.next_owner === "manager" ? <span className="dot" /> : <Clock3 />}
+                      {d.headline}
+                    </span>
+                  </span>
+                </button>
+              ))}
+              {!matches.length && (
+                <div className="empty">
+                  <Inbox />
+                  No matching deals
+                  <button
+                    className="link"
+                    onClick={() => {
+                      filter("");
+                      by("");
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="queue-bottom">
+              <button
+                disabled={!analysis || busy || !!guide || (held && !custom)}
+                onClick={settings}
+              >
+                <Settings2 /> Analysis settings
+              </button>
+              <span>
+                <ShieldCheck /> Manager review only
+              </span>
+            </div>
+          </aside>
+        )}
         <main className="main">
           {error && (
             <div className="error row spread" role="alert">
@@ -506,9 +669,55 @@ export default function App() {
                 : "Opening the demo… The free server may take a minute to wake up."}
             </div>
           )}
-          {selected && analysis && (
+          {busy && !analysis && (
+            <div className="skeleton" aria-hidden="true">
+              <div />
+              <div />
+              <div />
+            </div>
+          )}
+          {!inbox &&
+            (view === "Negotiation Lab" ? (
+              labSource && (
+                <Lab
+                  key={labSource.input_version}
+                  analysis={labSource}
+                  brand={labSource === analysis ? selected!.brand : queue[0].brand}
+                  done={() => go("Deal Inbox")}
+                />
+              )
+            ) : (
+              <Portfolio
+                view={view}
+                key={view}
+                queue={queue}
+                events={events}
+                clear={() => record([])}
+                pick={openPortfolioDeal}
+              />
+            ))}
+          {!!guide && <Guide step={guide} move={walk} busy={busy} />}
+          {inbox && held && selected && !busy && (
+            <section className="panel hold">
+              <h2>Recheck required</h2>
+              <p>The updated terms could not be verified. The previous draft is locked.</p>
+              {custom ? (
+                <button className="btn" onClick={settings}>
+                  Edit thread
+                </button>
+              ) : (
+                <button className="btn" onClick={() => pick(selected)}>
+                  Reset to original deal
+                </button>
+              )}
+            </section>
+          )}
+          {inbox && !held && selected && analysis && (
             <Workspace
               key={selected.deal_id}
+              guide={guide}
+              lab={() => go("Negotiation Lab")}
+              log={(message) => log(message, selected)}
               deal={selected}
               analysis={analysis}
               state={state}
@@ -528,6 +737,12 @@ export default function App() {
           initial={modal === "edit" ? custom : null}
           provider={provider}
           close={close}
+          checking={(input) => {
+            if (modal === "edit") {
+              hold(true);
+              setCustom(input);
+            }
+          }}
           finish={finish}
         />
       )}

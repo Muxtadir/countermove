@@ -7,11 +7,13 @@ export function Scenario({
   state,
   change,
   reset,
+  lab,
 }: {
   analysis: Analysis;
   state: ScenarioState;
   change: (state: ScenarioState) => void;
   reset: () => void;
+  lab: () => void;
 }) {
   const f = a.feasibility;
   const move = (iso: string) =>
@@ -77,6 +79,9 @@ export function Scenario({
         {state.step === 4 ? "Undo legal update" : "Apply legal update · 90 days mandatory"}
         <ArrowRight />
       </button>
+      <button className="link advanced" onClick={lab}>
+        Simulate fee, deliverables and launch in the Lab <ArrowRight />
+      </button>
     </section>
   );
 }
@@ -97,7 +102,7 @@ export function Replay({
   return (
     <section className="panel experiment">
       <div className="row spread">
-        <h3>Negotiation replay</h3>
+        <h3>Negotiation time machine</h3>
         <button
           className="link"
           onClick={() => {

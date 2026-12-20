@@ -1,6 +1,6 @@
 # OVO Arena readiness
 
-**Pending the organizer's kit.** Rechecked December 19, 2026 Pacific time. The public [resources page](https://ovo-hack-48.devpost.com/resources) describes a starter kit, but the page and [announcements](https://ovo-hack-48.devpost.com/updates) available during this audit had no download link or answer schema. No verified local copy was found. The application therefore has no official Arena results, score or submission file.
+**Pending the organizer's kit.** Rechecked December 20, 2026 Pacific time. The public [resources page](https://ovo-hack-48.devpost.com/resources) describes a starter kit, but the page and [announcements](https://ovo-hack-48.devpost.com/updates) available during this audit had no download link or answer schema. No verified local copy was found. The application therefore has no official Arena results, score or submission file.
 
 The [event page](https://ovo-hack-48.devpost.com/) requires agent-generated output at `arena/answers.json` using the kit README. Up to 10 project points depend on Arena accuracy and up to 5 on demonstrating the workflow with starter data. Both remain unverified. Recheck the [rules](https://ovo-hack-48.devpost.com/rules), which were still labeled draft at review.
 
@@ -30,4 +30,4 @@ engine/.venv/bin/python -m pytest -q engine/tests/test_arena.py
 
 The benchmark replays saved synthetic Northline extractions and varies the date of a signed booking. It tests nine flexible and mandatory scenarios, including exact 30- and 90-day boundaries, the feasible range, fixed fee and launch, withdrawal when no offer fits and selected private details in draft text. Each expected result is used only after inference. The command exits **1** on any failed check. It makes no model calls and measures neither extraction accuracy nor Arena performance.
 
-The manual Codex command accepts only the six bundled demonstration snapshots. It does not infer an Arena schema or produce competition files. An official adapter would need a separate, manually approved input path after validation of the kit README. The readiness command returned the expected pending code 2 on this check.
+The manual Codex command accepts only the bundled demonstration snapshots. It does not infer an Arena schema or produce competition files. An official adapter would need a separate, manually approved input path after validation of the kit README. The readiness command returned the expected pending code 2 on this check.

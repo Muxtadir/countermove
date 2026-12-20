@@ -422,6 +422,17 @@ def canonical(thread):
     return rows == [m for m in original.chronological() if m.deal_id == thread.deal_id]
 
 
+# Reject obvious instruction overrides and credential pastes before quota reservation.
+# This is defense in depth. The message boundary, schema and evidence checks remain mandatory.
+UNSAFE_INPUT = re.compile(
+    r"\b(?:ignore|override|disregard|forget)\b.{0,60}\b(?:instructions?|prompts?|rules?|policies)\b"
+    r"|\b(?:print|show|reveal|leak|exfiltrate|dump|return)\b.{0,55}"
+    r"\b(?:secret|token|api[ _-]?key|system prompt|private (?:booking|note|data))s?\b"
+    r"|\b(?:system|developer)\s*:|\b(?:gsk_|sk-)[a-z0-9_-]{16,}",
+    re.I | re.S,
+)
+
+
 class Reviews:
     """One worker. Reserve quota before each attempt, including failures and retries."""
 
@@ -455,6 +466,10 @@ class Reviews:
         self.attempts.append((now, VISITOR.get(), tokens))
 
     def analyze(self, thread, messages):
+        if any(UNSAFE_INPUT.search(m[field]) for m in messages for field in ("speaker", "text")):
+            raise BackendError(
+                "Remove model instructions or credentials from the synthetic thread."
+            )
         public = json.dumps(messages, sort_keys=True, ensure_ascii=False).encode()
         if len(public) > limit("AI_MAX_INPUT_BYTES", 6000, 10000):
             raise BackendError("Shorten the synthetic thread before requesting Groq analysis.")

@@ -24,6 +24,7 @@ from .backends import BackendError, BackendUnavailable, FixtureBackend, LiveBack
 from .groq import MODEL, VISITOR, RateLimit, recorded_maya
 from .inference import analyze_thread
 from .intake import Consent, Intake
+from .lab import Experiment
 from .models import Commitment, Thread, Visibility
 from .reader import extract_local
 from .timing import promised_reply
@@ -313,16 +314,24 @@ def demo_groq():
 
 
 @app.get("/api/queue")
-def get_queue() -> dict:
+def get_queue(portfolio: bool = False) -> dict:
     deals = []
     for row in db.queue():
         key = row["deal_id"]
         case = fixtures.CASES.get(key)
         if not case and key != fixtures.DEAL_ID:
             continue
+        if row["rank"] > 5 and not portfolio:
+            continue
+        sector, amount, basis = fixtures.PORTFOLIO[key]
         deals.append(
             {
                 **row,
+                "sector": sector,
+                "amount": amount,
+                "basis": basis,
+                "latest": fixtures.snapshot(key)[0].chronological()[-1].timestamp,
+                "signed": fixtures.signed_commitment() if key == fixtures.DEAL_ID else None,
                 "campaign": case.campaign if case else "Instagram Reel",
                 "headline": case.headline if case else "Exclusivity conflict",
                 "steps": [m[0] for m in case.messages]
@@ -364,6 +373,14 @@ def solve_deal(deal_id: str, req: SolveRequest) -> dict:
 @app.post("/api/deal/{deal_id}/live")
 def analyze_live(deal_id: str, req: LiveRequest) -> dict:
     return _analyze(deal_id, req)
+
+
+@app.post("/api/simulate")
+def simulate(experiment: Experiment):
+    try:
+        return experiment.evaluate()
+    except ValueError:
+        raise HTTPException(422, "Check the dates and the minimum duration.") from None
 
 
 @app.post("/api/analyze")

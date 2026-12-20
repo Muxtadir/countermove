@@ -14,7 +14,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function fetchQueue(): Promise<QueueDeal[]> {
-  return (await request<{ deals: QueueDeal[] }>("/queue")).deals;
+  return (await request<{ deals: QueueDeal[] }>("/queue?portfolio=true")).deals;
 }
 
 export function solveDeal(
@@ -52,4 +52,13 @@ export function fetchSaved(id: string, step: number, signal: AbortSignal) {
 
 export function fetchRecording(signal: AbortSignal) {
   return request<Analysis>("/demo/groq", { signal });
+}
+
+export function simulate(input: import("./types").Experiment, signal: AbortSignal) {
+  return request<import("./types").Simulation>("/simulate", {
+    signal,
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
 }

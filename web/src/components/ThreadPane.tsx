@@ -8,7 +8,7 @@ import {
   ListChecks,
 } from "lucide-react";
 import type { Analysis, Evidence, QueueDeal, Term, ThreadMessage } from "../types";
-import { BrandIcon, dateLabel, money } from "./Shared";
+import { Avatar, BrandIcon, dateLabel, money, term } from "./Shared";
 
 function renderText(text: string, quote?: string) {
   if (!quote) return text;
@@ -46,6 +46,7 @@ const value = (t: Term) => {
 };
 
 export function ThreadPane({
+  guided,
   analysis: a,
   deal,
   highlight,
@@ -54,6 +55,7 @@ export function ThreadPane({
   setTerms,
   onPickEvidence,
 }: {
+  guided: boolean;
   analysis: Analysis;
   deal: QueueDeal;
   highlight: Evidence | null;
@@ -65,8 +67,11 @@ export function ThreadPane({
   const active = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (highlight && !terms) {
+    if (highlight && !terms && !guided) {
       const el = active.current;
+      if (el) {
+        el.focus({ preventScroll: true });
+      }
       if (
         el &&
         (el.getBoundingClientRect().top < 70 || el.getBoundingClientRect().bottom > innerHeight)
@@ -74,6 +79,23 @@ export function ThreadPane({
         el.scrollIntoView({ block: "center" });
     }
   }, [highlight, terms]);
+  const exclusivity = term(a, "exclusivity_days")?.evidence;
+  const cause =
+    exclusivity?.find((e) => /mandatory|no exceptions/i.test(e.quote)) ||
+    exclusivity?.find((e) => /exclusiv/i.test(e.quote)) ||
+    a.diagnosis.evidence[0];
+  const culprit = a.thread.find((m) => m.id === cause?.message_id);
+  const sentence =
+    culprit && cause
+      ? culprit.text
+          .split(/(?<=[.!?])\s+/)
+          .find(
+            (s) =>
+              s.includes(cause.quote) || (cause.quote.includes(s) && /exclusiv|mandatory/i.test(s)),
+          )
+      : null;
+  const scan = cause && { ...cause, quote: sentence || cause.quote };
+
   const focal = a.thread.filter((m) => m.deal_id === a.deal_id);
   const linked = a.thread.filter((m) => m.deal_id !== a.deal_id);
   const sources = [
@@ -91,22 +113,22 @@ export function ThreadPane({
       <div
         key={m.id}
         className={"msg" + (selected ? " active" : "") + (cross ? " linked" : "")}
+        tabIndex={-1}
         ref={selected ? active : null}
       >
         <div className="row msg-head">
           {cross || m.speaker === deal.brand ? (
             <BrandIcon brand={cross ? a.signed_booking!.brand : deal.brand} />
           ) : (
-            <span className="initials">
-              {m.speaker === "Manager"
-                ? "TM"
-                : deal.creator
-                    .split(" ")
-                    .map((s) => s[0])
-                    .join("")}
-            </span>
+            <Avatar name={m.speaker === "Manager" ? "Manager" : deal.creator} />
           )}
-          <strong>{cross ? a.signed_booking?.brand : internal ? deal.creator : m.speaker}</strong>
+          <strong>
+            {cross
+              ? a.signed_booking?.brand
+              : internal && m.speaker !== "Manager"
+                ? deal.creator
+                : m.speaker}
+          </strong>
           {internal && (
             <span className="private">
               <LockKeyhole />
@@ -150,6 +172,22 @@ export function ThreadPane({
           <ListChecks />
           Deal terms
         </button>
+        {scan && (
+          <button
+            className="xray"
+            aria-pressed={
+              !terms && highlight?.message_id === scan.message_id && highlight?.quote === scan.quote
+            }
+            onClick={() =>
+              !terms && highlight?.message_id === scan.message_id && highlight?.quote === scan.quote
+                ? onHighlight(null)
+                : onPickEvidence(scan)
+            }
+          >
+            <Highlighter />
+            Deal X-ray
+          </button>
+        )}
       </nav>
       {terms ? (
         <div className="facts">
@@ -191,11 +229,14 @@ export function ThreadPane({
               <h3>
                 <Link2 />
                 Linked booking
+                {a.signed_booking && (
+                  <span className="signed-value">{money(a.signed_booking.fee)} signed</span>
+                )}
               </h3>
               {linked.map((m) => message(m, true))}
             </div>
           )}
-          {ids.length > 0 && (
+          {ids.length > 0 && !guided && (
             <button
               className="link cycle"
               onClick={() => {

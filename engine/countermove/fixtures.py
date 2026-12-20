@@ -268,6 +268,7 @@ class Case:
     summary: str
     action: str
     messages: tuple[tuple[str, str], ...]
+    private_turns: tuple[int, ...] = ()
 
 
 CASES = {
@@ -349,6 +350,102 @@ CASES = {
             ),
         ),
     ),
+    "sora-license": Case(
+        "Sora",
+        "Elle Morgan",
+        "Serum launch",
+        "Licensing restriction",
+        BlockerKind.UNANSWERED_QUESTION,
+        Party.MANAGER,
+        "The $6,400 proposal covers organic use. Retailer display rights are outside the license.",
+        "Price retailer rights separately with Elle",
+        (
+            ("Sora", "We’ve proposed $6,400 for the serum routine and organic reposts."),
+            (
+                "Manager",
+                "Elle’s license covers your own channels only. Retail partners are excluded.",
+            ),
+            (
+                "Sora",
+                "Our stockists also want the cut for in-store screens. Can you clear that before we lock the creative?",
+            ),
+        ),
+    ),
+    "brio-invoice": Case(
+        "Brio",
+        "Theo Jameson",
+        "Kitchen sessions",
+        "Late payment",
+        BlockerKind.MISSING_APPROVAL,
+        Party.BRAND,
+        "The invoice is past due. Finance needs to approve the transfer before a payment date can be confirmed.",
+        "Get a payment date from accounts payable",
+        (
+            (
+                "Brio",
+                "We’ve received the final kitchen episode and your $4,200 invoice. It’s due December 15.",
+            ),
+            ("Manager", "The due date has passed. Can you share a remittance reference?"),
+            (
+                "Brio",
+                "Finance hasn’t approved the transfer yet. We can’t release payment until they do.",
+            ),
+        ),
+    ),
+    "talo-budget": Case(
+        "Talo",
+        "Liv Meyer",
+        "Sleep journal",
+        "Budget gap",
+        BlockerKind.UNCERTAIN_BUDGET,
+        Party.BRAND,
+        "The brand ceiling is $2,500 below the $10,000 quote. No reduction in scope has been agreed.",
+        "Confirm whether a reduced scope is possible",
+        (
+            ("Talo", "Could Liv create a four-part series on better sleep habits?"),
+            ("Manager", "Liv’s quote for four episodes is $10,000 including editing."),
+            (
+                "Talo",
+                "Our budget stops at $7,500. We need to check internally before changing the episode count.",
+            ),
+        ),
+    ),
+    "rove-scope": Case(
+        "Rove",
+        "Iris Chen",
+        "Studio tour",
+        "Scope change",
+        BlockerKind.NEEDS_CLARIFICATION,
+        Party.MANAGER,
+        "Rove added a live session to the original proposal. The fee covers only the edited tour.",
+        "Confirm capacity and quote the live session separately",
+        (
+            ("Rove", "We’d like to offer $5,800 for an edited studio tour."),
+            (
+                "Manager",
+                "That covers one edit and one revision. Any extra production needs a separate quote.",
+            ),
+            (
+                "Rove",
+                "The team now wants a live Q&A on launch day as well. Could we include that for the same fee?",
+            ),
+        ),
+        private_turns=(2,),
+    ),
+}
+
+
+# The five original threads remain the focused inbox. Other cases are in All deals.
+PORTFOLIO = {
+    DEAL_ID: ("Fitness", 12000, "Proposed"),
+    "atlas-story-2027": ("Travel", None, "Unquoted"),
+    "ember-podcast": ("Lifestyle", None, "Unquoted"),
+    "lumen-launch": ("Technology", None, "Unquoted"),
+    "forma-spring": ("Fashion", None, "Undisclosed"),
+    "sora-license": ("Beauty", 6400, "Proposed"),
+    "brio-invoice": ("Food", 4200, "Invoice"),
+    "talo-budget": ("Wellness", 7500, "Budget"),
+    "rove-scope": ("Lifestyle", 5800, "Proposed"),
 }
 
 
@@ -400,7 +497,12 @@ def snapshot(
         creator=case.creator,
         messages=[
             Message(
-                id=f"M{i}", speaker=s, text=text, timestamp=date(2026, 12, 14 + i), deal_id=deal_id
+                id=f"M{i}",
+                speaker=s,
+                text=text,
+                timestamp=date(2026, 12, 14 + i),
+                deal_id=deal_id,
+                visibility=Visibility.INTERNAL if i in case.private_turns else Visibility.EXTERNAL,
             )
             for i, (s, text) in enumerate(case.messages[:step], 1)
         ],

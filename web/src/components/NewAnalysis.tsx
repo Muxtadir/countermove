@@ -28,15 +28,19 @@ export function NewAnalysis({
   provider,
   close,
   finish,
+  checking,
 }: {
   initial: CustomThread | null;
   provider: Provider | null;
   close: () => void;
+  checking: (input: CustomThread) => void;
   finish: (input: CustomThread, analysis: Analysis) => void;
 }) {
   const [input, update] = useState<CustomThread>(initial || example);
   const [busy, loading] = useState(false);
   const [error, report] = useState("");
+  const [paste, write] = useState("");
+  const [pasting, toggle] = useState(false);
   const [live, useProvider] = useState(false);
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
@@ -44,6 +48,21 @@ export function NewAnalysis({
   function change(values: Partial<CustomThread>) {
     update({ ...input, ...values });
     report("");
+  }
+  function split() {
+    const lines = paste.trim().split(/\r?\n[ \t]*(?=(?:brand|manager):)/i);
+    const messages = lines.map((line) => ({
+      speaker: /^manager:/i.test(line) ? ("manager" as const) : ("brand" as const),
+      text: line.replace(/^(brand|manager):\s*/i, "").trim(),
+    }));
+    if (messages.length > 10 || messages.some((m) => !m.text || m.text.length > 4000)) {
+      report("Paste up to ten non-empty messages, each under 4,001 characters.");
+      return;
+    }
+    change({ turns: messages });
+    toggle(false);
+    write("");
+    useProvider(false);
   }
   const local = provider === "ollama";
   const name =
@@ -55,7 +74,8 @@ export function NewAnalysis({
           ? "OpenAI"
           : "Anthropic";
   async function run(offline = false) {
-    if (busy) return;
+    if (busy || pasting) return;
+    checking(input);
     const request = new AbortController();
     controller.current = request;
     const timeout = setTimeout(() => request.abort("timeout"), 125000);
@@ -137,6 +157,26 @@ export function NewAnalysis({
               onChange={(e) => change({ as_of: e.target.value })}
             />
           </label>
+          <button type="button" className="link" onClick={() => toggle(!pasting)}>
+            {pasting ? "Cancel paste" : "Paste email or thread"}
+          </button>
+          {pasting && (
+            <div className="paste">
+              <p>
+                Start each message on a new line with Brand: or Manager: or paste one brand email.
+                This replaces the messages below.
+              </p>
+              <textarea
+                aria-label="Paste conversation"
+                value={paste}
+                onChange={(e) => write(e.target.value)}
+                placeholder={"Brand: Can you share a quote?\nManager: Could you send the brief?"}
+              />
+              <button type="button" className="btn" disabled={!paste.trim()} onClick={split}>
+                Use conversation
+              </button>
+            </div>
+          )}
           {turns.map((turn, i) => {
             const edit = (patch: Partial<typeof turn>) =>
               change({ turns: turns.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
@@ -259,7 +299,7 @@ export function NewAnalysis({
             </div>
           )}
           {provider && (
-            <label className="row">
+            <label className="row consent">
               <input
                 type="checkbox"
                 checked={live}
@@ -296,8 +336,14 @@ export function NewAnalysis({
               )}
             </div>
           )}
-          <button type="submit" className="primary">
-            {busy ? "Analyzing…" : live ? "Approve & analyze with " + name : "Analyze locally"}{" "}
+          <button type="submit" disabled={pasting} className="primary">
+            {busy
+              ? live
+                ? "Waiting for " + name + "…"
+                : "Checking terms…"
+              : live
+                ? "Approve & analyze with " + name
+                : "Analyze locally"}{" "}
             <ArrowRight />
           </button>
         </fieldset>

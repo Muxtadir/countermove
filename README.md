@@ -8,7 +8,7 @@ A talent manager can trace a stalled negotiation to the original messages, check
 
 **[Open Countermove](https://countermove-muxtadir.onrender.com/)** · [API health](https://countermove-muxtadir.onrender.com/api/health)
 
-No login or setup. Use only fictional data. This free Render preview can take about a minute to wake after an idle period. Open Northline, select **Try Groq AI**, check the external messages, then approve the analysis. **Reset** returns to the interactive demo. Choose **New analysis** to try your own synthetic deal. The application has no email integration and does not persist visitor deals.
+No login or setup. Use only fictional data. This free Render preview can take about a minute to wake after an idle period. Open Northline, select **Try Groq AI**, check the external messages, then approve the analysis. **Reset** returns to the interactive demo. Choose **Try Your Own Deal** to enter a fictional negotiation. The application has no email integration and does not persist visitor deals.
 
 React and FastAPI share one HTTPS origin. The server verifies evidence, computes all feasible dates and constructs the commercial terms. Groq returns structured facts and proposed wording after explicit approval. The signed booking stays out of the model request. The browser can copy a reviewed draft and cannot send it.
 
@@ -32,21 +32,37 @@ cd engine
 
 Open [Countermove](http://127.0.0.1:8765/). FastAPI serves both the React build and the API. Stop with Ctrl+C. For development, run `npm --prefix web run dev` from the root in another terminal and use [Vite](http://127.0.0.1:5174/). Keep the API on 8765. The SQLite demo queue seeds automatically. The default database path is relative to the server working directory.
 
+## Explore this build
+
+**Start Guided Demo** walks through Northline in seven steps. It combines fictional messages, a clearly labeled recording of a real Groq extraction and the live deterministic solver. It uses no model quota. The public timing table below documents the original deployment.
+
+- **Overview** separates proposed fees and signed commitments. Invoice amounts and budget ceilings do not count toward either total.
+- **Deal Inbox** starts on five priority cases. **All deals** shows all nine. Press `/` to search by creator, brand, sector or problem. **Campaigns** filters by sector and **Creators** groups deals by person.
+- **Deal X-ray** highlights the source. Open **Conflict map** and pick a brand to see its evidence. **Compare alternatives** checks the closest and shortest permitted terms. Only the active demo can adopt an alternate duration for review.
+- **Negotiation Lab** recalculates a hypothetical calendar, total fee and fee per deliverable. It uses Northline as an example when the current thread lacks a complete exclusivity offer. Experiments never authorize a draft.
+- **Activity History** lists recent decisions and approvals for this tab. Switch deals to discard custom input. Refresh to clear session history.
+
 ## Try the rescue
 
 1. Open **Northline** and select the underlined minimum to highlight the source. Expand **Why 45 days?** to check the boundary.
 2. Open **Review draft**. The linked brand, its fee and Maya’s private note stay out of the reply. Checking approval enables local copying only.
 3. Choose **Test scenario**. A February 10 booking yields 40 days. January 31 leaves exactly 30. January 30 leaves 29 and withdraws the draft. Select **Reset demo**.
 4. Choose **Replay** and select the legal update. Mandatory 90 days replaces earlier flexibility. No offer survives. Reset to the current thread.
-5. Try Atlas for a missing brief or Forma for a reply that is still on time. **New analysis** accepts editable fictional messages and an optional signed booking. The sample yields 38 days. Switching deals or reloading discards this input.
+5. Try Atlas for a missing brief or Forma for a reply that is still on time. **Try Your Own Deal** accepts editable fictional messages and an optional signed booking. The sample yields 38 days. Switching deals or reloading discards this input.
 
 6. Select **Try Groq AI** and review the messages. Approve one analysis. The banner shows live or cached status, the actual model and the server-to-Groq round trip. Select **Reset** to return to the demo. **Synthetic demo → View offline Groq example** replays a recorded Maya result without contacting a model.
+
+### Analyze a fresh thread
+
+Choose **Try Your Own Deal** and edit the sample, or clear the fields. Use **Paste email or thread** for a single email or start each message on a new line with `Brand:` or `Manager:`. Select **Use conversation** and review the senders. Add an optional signed booking with a matching category. Select **Use Groq for this analysis** and approve only the fictional external messages you intend to share. Use **Edit thread** to add a follow-up and recheck the terms. Local rules remain available without a network inference.
+
+The composer supports tone presets and editable greetings and closings using a limited vocabulary. The commercial paragraph stays locked. Every edit clears approval. Nothing is sent.
 
 ## Analysis options
 
 | Mode | How it works |
 | --- | --- |
-| Synthetic demo | Hand-annotated extractions for five fictional threads. The dates, feasible range and replies are computed locally. |
+| Synthetic demo | Hand-annotated extractions for nine fictional threads. The dates, feasible range and replies are computed locally. |
 | Local rules | New analysis reads explicit offer sentences like the editable example, simple questions and common missing-information statements. Unsupported phrasing goes to review. |
 | Groq | Live strict JSON on the server, validated facts and AI wording, bounded by the local solver. Cache hits show the original time. A separate recorded example remains available offline. |
 | Saved Codex CLI | The manager runs one terminal command using ChatGPT. The app rechecks the saved facts and shows the original model, time, latency and permitted alternatives. |
@@ -73,7 +89,7 @@ This shares the fictional creator name and external thread with OpenAI under you
 
 For on-device classification, install the llama2 model in Ollama, set `AI_PROVIDER=ollama` and `COUNTERMOVE_LOCAL_LLM=llama2`, then run `OLLAMA_HOST=127.0.0.1:11465 OLLAMA_NO_CLOUD=1 ollama serve` before starting Countermove. The classifier handles up to 3,000 bytes of serialized conversation. To deliberately run nine synthetic development checks against this service use `engine/.venv/bin/python -m countermove.evaluate`. These examples informed development and measure the combined pipeline.
 
-For optional paid SDK use, select `AI_PROVIDER=openai_api` or `AI_PROVIDER=anthropic` and configure only the matching server-side key. The original key-based detection remains available when AI_PROVIDER is unset. Explicit offline and Codex selections disable all browser model calls. Never put keys in Vite or source control. See [.env.example](.env.example). Restart the API, open **Synthetic demo** or **New analysis**, review external messages and approve one request. Invalid provider output leaves the previous view intact. Use synthetic data only.
+For optional paid SDK use, select `AI_PROVIDER=openai_api` or `AI_PROVIDER=anthropic` and configure only the matching server-side key. The original key-based detection remains available when AI_PROVIDER is unset. Explicit offline and Codex selections disable all browser model calls. Never put keys in Vite or source control. See [.env.example](.env.example). Restart the API, open **Synthetic demo** or **Try Your Own Deal**, review external messages and approve one request. Invalid provider output leaves the previous view intact. Use synthetic data only.
 
 ## Verify
 
@@ -97,9 +113,16 @@ With the local server running, explicitly approve transmission of the synthetic 
 ```sh
 engine/.venv/bin/python -m countermove.verify_groq --approve
 node web/demo/verify-live.mjs http://127.0.0.1:8765/ --approve
+node web/demo/verify-thread.mjs --approve
 ```
 
+## Local workspace verification
+
+A Chrome run on December 20 used Groq `openai/gpt-oss-120b` and observed HTTP 200 on Northline (861 ms, 45 days), a new $7,350 skincare thread (1,104 ms, 34 days) and its mandatory 60-day follow-up (988 ms, no draft). A different $9,600 skincare thread used for the live screenshot yielded 37 days in 908 ms. These are single observations. Browser regression tests run separately without external inference.
+
 ## Public verification
+
+These measurements cover the original Render release before the portfolio update.
 
 The deployed React app and FastAPI server share [one HTTPS origin](https://countermove-muxtadir.onrender.com/). The backend serves routes under `/api`. An anonymous production check used Groq `openai/gpt-oss-120b` with HTTP 200 for each scenario below. Times are individual server-to-provider round trips measured on December 20, 2026 UTC. They exclude the page load and cold start.
 
