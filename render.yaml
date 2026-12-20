@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: countermove-muxtadir
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_FALLBACK_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: AI_TIMEOUT_SECONDS
+        value: "30"
+      - key: AI_MAX_RETRIES
+        value: "2"
+      - key: AI_CACHE_ENABLED
+        value: "true"
+      - key: AI_DAILY_REQUESTS
+        value: "60"
+      - key: AI_DAILY_TOKENS
+        value: "140000"
+      - key: AI_VISITOR_REQUESTS
+        value: "5"
+      - key: AI_REQUESTS_PER_MINUTE
+        value: "8"
+      - key: AI_MAX_INPUT_BYTES
+        value: "6000"
+      - key: AI_MAX_TOKENS
+        value: "2048"
+      - key: CODEX_ENABLED
+        value: "false"
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
