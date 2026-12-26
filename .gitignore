@@ -52,3 +52,9 @@ secrets/
 .venv*/
 .vercel/
 .render/
+
+COUNTERMOVE_RESUME_EVIDENCE/
+COUNTERMOVE_RESUME_EVIDENCE.zip
+user-study/P*.csv
+study-summary.md
+study-times.svg

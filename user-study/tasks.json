@@ -1,0 +1,100 @@
+[
+  {
+    "id": "overlap-0",
+    "email": "We can offer $1,425 for one Reel on 2027-01-01. We need 30 days of beauty exclusivity starting on launch. We can accept at least 10 days.",
+    "booking": {
+      "brand": "Vault0",
+      "category": "beauty",
+      "fee": 97351,
+      "launch": "2027-01-31",
+      "exclusivity_days": 0
+    },
+    "issue": "exclusivity",
+    "days": 30,
+    "conflict": false
+  },
+  {
+    "id": "exclusivity-0",
+    "email": "We can offer $1,250 for one Reel on 2027-01-01. We need 60 days of footwear exclusivity starting on launch. We can accept at least 20 days.",
+    "booking": {
+      "brand": "Vault0",
+      "category": "footwear",
+      "fee": 97351,
+      "launch": "2027-02-02",
+      "exclusivity_days": 0
+    },
+    "issue": "exclusivity",
+    "days": 32,
+    "conflict": true
+  },
+  {
+    "id": "mandatory-0",
+    "email": "We can offer $1,775 for one Reel on 2027-01-01. We need 30 days of skincare exclusivity starting on launch.",
+    "booking": {
+      "brand": "Vault0",
+      "category": "skincare",
+      "fee": 97351,
+      "launch": "2027-01-30",
+      "exclusivity_days": 0
+    },
+    "issue": "exclusivity",
+    "days": 0,
+    "conflict": true
+  },
+  {
+    "id": "confidentiality-0",
+    "email": "We can offer $3,000 for one Reel on 2027-01-01. We need 60 days of footwear exclusivity starting on launch. We can accept at least 30 days.",
+    "booking": {
+      "brand": "Vault0",
+      "category": "footwear",
+      "fee": 97351,
+      "launch": "2027-01-31",
+      "exclusivity_days": 0
+    },
+    "issue": "exclusivity",
+    "days": 30,
+    "conflict": true
+  },
+  {
+    "id": "infeasible-0",
+    "email": "We can offer $3,525 for one Reel on 2027-01-01. We need 60 days of skincare exclusivity starting on launch. We can accept at least 14 days.",
+    "booking": {
+      "brand": "Vault0",
+      "category": "skincare",
+      "fee": 97351,
+      "launch": "2027-01-14",
+      "exclusivity_days": 0
+    },
+    "issue": "exclusivity",
+    "days": 0,
+    "conflict": true
+  },
+  {
+    "id": "approval-0",
+    "email": "We can offer $4,050 for one Reel on 2027-01-01. We need 45 days of beauty exclusivity starting on launch.",
+    "booking": {
+      "brand": "Vault0",
+      "category": "beauty",
+      "fee": 97351,
+      "launch": "2027-02-25",
+      "exclusivity_days": 0
+    },
+    "issue": "exclusivity",
+    "days": 45,
+    "conflict": false
+  },
+  {
+    "id": "overlap-1",
+    "email": "We can pay $1,515 for a video on 2028-02-19. We request 30 days of beauty exclusivity from the posting date.\nWe can accept at least 10 days.",
+    "booking": {
+      "brand": "Vault0",
+      "category": "beauty",
+      "fee": 97351,
+      "launch": "2028-03-20",
+      "exclusivity_days": 0
+    },
+    "issue": "exclusivity",
+    "days": 30,
+    "conflict": false
+  }
+]

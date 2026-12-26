@@ -1,0 +1,62 @@
+.study {
+  width: min(94vw, 760px);
+  margin: 4vh auto;
+  line-height: 1.6;
+  font-size: 16px;
+  max-height: 92vh;
+  overflow: auto;
+}
+.study .panel {
+  padding: clamp(16px, 4vw, 42px);
+}
+.study h3 {
+  color: #6248ef;
+}
+.study label,
+.study p,
+.study .primary {
+  display: block;
+  margin: 16px 0;
+}
+.study input,
+.study select {
+  padding: 8px;
+  border: 1px solid #ccc9de;
+  border-radius: 6px;
+  max-width: 100%;
+}
+.studyHelp {
+  background: #eeebff;
+  padding: 16px;
+  border-left: 4px solid #6248ef;
+}
+.study section {
+  border-top: 1px solid #ddd;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.study summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.study .primary {
+  height: auto;
+  min-height: 44px;
+  text-align: center;
+  padding: 11px;
+  white-space: normal;
+}
+.study label {
+  text-transform: none;
+}
+@media (max-width: 600px) {
+  .study input,
+  .study select {
+    width: 100%;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .study h1 {
+    font-size: 24px;
+  }
+}

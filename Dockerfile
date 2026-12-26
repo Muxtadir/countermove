@@ -3,11 +3,13 @@ WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
+COPY user-study/tasks.json /app/user-study/tasks.json
 RUN npm run build
 
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 ENVIRONMENT=production DEBUG=false CODEX_ENABLED=false COUNTERMOVE_DB=/tmp/countermove.sqlite3
 WORKDIR /app
+COPY user-study/tasks.json /app/user-study/tasks.json
 COPY engine/pyproject.toml ./engine/
 COPY engine/countermove ./engine/countermove
 RUN pip install --no-cache-dir './engine[api]' && useradd --system --no-create-home manager

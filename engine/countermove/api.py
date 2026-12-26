@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import ipaddress
+import logging
 import os
 import secrets
+import time
 from contextlib import asynccontextmanager
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -18,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import db, fixtures, saved
+from . import db, fixtures, saved, study
 from .adapters import kit_adapter
 from .backends import BackendError, BackendUnavailable, FixtureBackend, LiveBackend, detect_provider
 from .groq import MODEL, VISITOR, RateLimit, recorded_maya
@@ -115,6 +118,21 @@ async def same_origin(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+
+@app.middleware("http")
+async def measure(request: Request, call_next):
+    trace = secrets.token_hex(12)
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration = (time.perf_counter() - start) * 1000
+    response.headers["X-Request-ID"] = trace
+    response.headers["Server-Timing"] = f"app;dur={duration:.2f}"
+    if request.url.path.startswith("/api/"):
+        logging.getLogger("countermove").info(
+            '{"id":"%s","status":%d,"ms":%.2f}', trace, response.status_code, duration
+        )
     return response
 
 
@@ -313,6 +331,12 @@ def demo_groq():
     return _run(thread, bookings, None, recorded=True)
 
 
+@lru_cache(maxsize=32)
+def _fixture_date(key: str):
+    # Only static, shipped fixtures. No user content or edited versions.
+    return fixtures.snapshot(key)[0].chronological()[-1].timestamp
+
+
 @app.get("/api/queue")
 def get_queue(portfolio: bool = False) -> dict:
     deals = []
@@ -330,7 +354,7 @@ def get_queue(portfolio: bool = False) -> dict:
                 "sector": sector,
                 "amount": amount,
                 "basis": basis,
-                "latest": fixtures.snapshot(key)[0].chronological()[-1].timestamp,
+                "latest": _fixture_date(key),
                 "signed": fixtures.signed_commitment() if key == fixtures.DEAL_ID else None,
                 "campaign": case.campaign if case else "Instagram Reel",
                 "headline": case.headline if case else "Exclusivity conflict",
@@ -386,7 +410,27 @@ def simulate(experiment: Experiment):
 @app.post("/api/analyze")
 def analyze_synthetic(request: Intake) -> dict:
     thread, commitments = request.snapshot()
+    # Local triage adds no numerical facts to a fully parsed offer.
+    # Stay honest about provenance when no inference was needed.
+    if (
+        request.consent
+        and request.consent.provider == "ollama"
+        and detect_provider() == "ollama"
+        and extract_local(thread).terms
+    ):
+        return _run(thread, commitments, None)
     return _run(thread, commitments, request.consent)
+
+
+app.get("/api/study")(study.progress)
+app.post("/api/study")(study.submit)
+
+
+@app.get("/study")
+def study_page():
+    from fastapi.responses import FileResponse
+
+    return FileResponse(ROOT / "web/dist/index.html", headers={"Cache-Control": "no-store"})
 
 
 # Development can run without a frontend build. Production serves one origin.

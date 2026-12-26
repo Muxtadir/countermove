@@ -30,7 +30,7 @@ _MINIMUM = (
     r"(?P<minimum>[1-9][0-9]{0,4}) (?:calendar )?days?\.?)"
 )
 _OFFER = re.compile(
-    r"(?P<price>We (?:can (?:do|pay|offer)|offer) "
+    r"(?P<price>We (?:can (?:do|pay|offer)|will pay|offer) "
     r"\$(?P<fee>[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}|[1-9][0-9]{0,14}) "
     r"for (?P<scope>(?:one|1|a) (?:Instagram Reel|Reel|Story|video|post|TikTok)) "
     r"on (?P<launch>[0-9]{4}-[0-9]{2}-[0-9]{2}|[A-Za-z]{3,9}\.? [0-9]{1,2},? [0-9]{4})\.)\s+"
